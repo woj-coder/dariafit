@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#dc64b4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Daria Fit">
+<title>Daria Fit</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,600;0,700;1,300;1,400&family=DM+Mono:wght@300;400&display=swap');
+
+:root {
+  --bg: #0a0514;
+  --bg2: #120a20;
+  --pink: #dc64b4;
+  --pink-light: #f0a0d8;
+  --pink-dim: #5a1a48;
+  --text: #e8d0e0;
+  --text-dim: #6a4060;
+  --green: #64dc96;
+  --gold: #dca864;
+  --white: #fff0f8;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { height:100%; overflow:hidden; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+body::before {
+  content:'';
+  position:fixed;
+  inset:0;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(220,100,180,0.1) 0%, transparent 50%),
+    radial-gradient(ellipse at 100% 100%, rgba(100,220,150,0.05) 0%, transparent 40%);
+  pointer-events:none;
+  z-index:0;
+}
+
+/* ===== SPLASH ===== */
+#splash {
+  position:fixed;
+  inset:0;
+  background: var(--bg);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:1.5rem;
+  z-index:1000;
+  transition: opacity 0.6s ease;
+}
+
+#splash::before {
+  content:'';
+  position:absolute;
+  inset:0;
+  background: radial-gradient(ellipse at 50% 40%, rgba(220,100,180,0.15) 0%, transparent 60%);
+}
+
+.splash-logo {
+  width: 100px;
+  height: 100px;
+  border-radius: 28px;
+  background: linear-gradient(135deg, #1a0828, #2a0f3a);
+  border: 1.5px solid rgba(220,100,180,0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  box-shadow: 0 0 40px rgba(220,100,180,0.2), 0 0 80px rgba(220,100,180,0.08);
+  animation: logoFloat 3s ease-in-out infinite;
+}
+
+@keyframes logoFloat {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.splash-d {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 4rem;
+  font-weight: 700;
+  color: var(--pink-light);
+  line-height: 1;
+  text-shadow: 0 0 30px rgba(220,100,180,0.6);
+}
+
+.splash-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--white);
+  letter-spacing: 0.08em;
+  position: relative;
+}
+
+.splash-name span { color: var(--pink); }
+
+.splash-tagline {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  position: relative;
+}
+
+.splash-dots {
+  display: flex;
+  gap: 0.4rem;
+  position: relative;
+}
+
+.splash-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--pink-dim);
+  animation: dotPulse 1.4s ease-in-out infinite;
+}
+
+.splash-dot:nth-child(2) { animation-delay: 0.2s; }
+.splash-dot:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes dotPulse {
+  0%,100% { background: var(--pink-dim); transform: scale(1); }
+  50% { background: var(--pink); transform: scale(1.3); }
+}
+
+#splash.hidden { opacity: 0; pointer-events: none; }
+
+/* ===== MAIN APP ===== */
+#app { display:flex; flex-direction:column; flex:1; height:100%; }
+
+.tabs {
+  display:flex;
+  flex-shrink:0;
+  background: rgba(18,10,32,0.95);
+  border-bottom:1px solid rgba(220,100,180,0.15);
+  position:relative;
+  z-index:10;
+}
+
+.tab {
+  flex:1;
+  padding:0.75rem 0.3rem 0.6rem;
+  text-align:center;
+  font-size:0.58rem;
+  letter-spacing:0.1em;
+  text-transform:uppercase;
+  color:var(--text-dim);
+  cursor:pointer;
+  border-bottom:2px solid transparent;
+  transition: all 0.2s;
+}
+
+.tab.active { color:var(--pink); border-bottom-color:var(--pink); }
+
+.page { display:none; flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; position:relative; z-index:1; }
+.page.active { display:flex; flex-direction:column; }
+
+/* ===== TRASA ===== */
+.track-page { padding:1rem; gap:0.8rem; display:flex; flex-direction:column; }
+
+.greeting { text-align:center; padding-bottom:0.2rem; }
+
+.greeting-name {
+  font-family:'Cormorant Garamond', serif;
+  font-size:1.6rem;
+  font-weight:700;
+  color:var(--white);
+}
+
+.greeting-msg {
+  font-size:0.78rem;
+  color:var(--pink-light);
+  font-style:italic;
+  margin-top:0.3rem;
+  line-height:1.5;
+  font-family:'Cormorant Garamond', serif;
+  min-height:2.4em;
+}
+
+.ring-wrap { display:flex; justify-content:center; position:relative; }
+
+.ring-center-text {
+  position:absolute; top:50%; left:50%;
+  transform:translate(-50%,-50%);
+  text-align:center; pointer-events:none;
+}
+
+.ring-km-big {
+  font-family:'Cormorant Garamond', serif;
+  font-size:2.2rem; font-weight:700;
+  color:var(--white); line-height:1;
+}
+
+.ring-km-sub { font-size:0.6rem; color:var(--text-dim); letter-spacing:0.1em; }
+.ring-percent { font-size:0.7rem; color:var(--pink); margin-top:0.1rem; }
+
+.stats-row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:0.5rem; }
+
+.stat-card {
+  background:var(--bg2);
+  border:1px solid rgba(220,100,180,0.1);
+  border-radius:6px;
+  padding:0.6rem 0.3rem;
+  text-align:center;
+}
+
+.stat-val {
+  font-family:'Cormorant Garamond', serif;
+  font-size:1.3rem; font-weight:600;
+  color:var(--pink-light); line-height:1;
+}
+
+.stat-lbl { font-size:0.5rem; color:var(--text-dim); letter-spacing:0.1em; text-transform:uppercase; margin-top:0.2rem; }
+
+.gps-bar {
+  display:flex; align-items:center; gap:0.6rem;
+  padding:0.5rem 0.8rem;
+  background:var(--bg2);
+  border:1px solid rgba(220,100,180,0.08);
+  border-radius:6px;
+  font-size:0.65rem; color:var(--text-dim);
+}
+
+.gps-dot { width:7px; height:7px; border-radius:50%; background:var(--text-dim); flex-shrink:0; }
+.gps-dot.on { background:var(--green); box-shadow:0 0 5px var(--green); animation:blink 1.5s infinite; }
+.gps-dot.err { background:#e05050; }
+
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+.map-area {
+  flex:1; min-height:110px;
+  background:var(--bg2);
+  border:1px solid rgba(220,100,180,0.1);
+  border-radius:6px; overflow:hidden; position:relative;
+}
+
+#mapCanvas { width:100%; height:100%; display:block; }
+
+.map-empty {
+  position:absolute; inset:0;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  gap:0.4rem; color:var(--text-dim);
+  font-size:0.7rem; text-align:center;
+}
+
+.btn-main {
+  padding:0.9rem; border:none; border-radius:6px;
+  font-family:'DM Mono', monospace;
+  font-size:0.8rem; letter-spacing:0.2em;
+  text-transform:uppercase; cursor:pointer;
+  transition:all 0.2s; flex-shrink:0;
+}
+
+.btn-start { background:var(--pink); color:#000; font-weight:500; }
+.btn-start:active { filter:brightness(0.85); }
+.btn-stop { background:transparent; color:#e05050; border:1px solid #e05050; }
+
+/* ===== TYDZIEŃ ===== */
+.week-page { padding:1rem; gap:0.8rem; display:flex; flex-direction:column; }
+
+.week-hero {
+  background:linear-gradient(135deg,rgba(220,100,180,0.12),rgba(100,220,150,0.06));
+  border:1px solid rgba(220,100,180,0.2);
+  border-radius:8px; padding:1.2rem 1rem; text-align:center;
+}
+
+.week-hero-km {
+  font-family:'Cormorant Garamond', serif;
+  font-size:3rem; font-weight:700; color:var(--pink); line-height:1;
+}
+
+.week-hero-label { font-size:0.6rem; color:var(--text-dim); letter-spacing:0.15em; text-transform:uppercase; margin-top:0.3rem; }
+
+.progress-bar-wrap { background:var(--pink-dim); border-radius:4px; height:8px; margin-top:0.8rem; overflow:hidden; }
+.progress-bar-fill { height:100%; background:linear-gradient(90deg,var(--pink),var(--pink-light)); border-radius:4px; transition:width 0.5s ease; }
+
+.week-hero-remain {
+  font-family:'Cormorant Garamond', serif;
+  font-size:1rem; color:var(--gold); margin-top:0.6rem; font-style:italic;
+}
+
+.goal-badge {
+  display:none;
+  background:linear-gradient(135deg,rgba(100,220,150,0.15),rgba(220,100,180,0.1));
+  border:1px solid var(--green); border-radius:8px; padding:1rem; text-align:center;
+}
+
+.goal-badge.visible { display:block; animation:popIn 0.4s ease; }
+
+@keyframes popIn { from{transform:scale(0.9);opacity:0} to{transform:scale(1);opacity:1} }
+
+.goal-emoji { font-size:2.5rem; }
+.goal-title { font-family:'Cormorant Garamond', serif; font-size:1.3rem; color:var(--green); margin-top:0.3rem; }
+.goal-sub { font-size:0.65rem; color:var(--text-dim); margin-top:0.2rem; }
+
+.days-list { display:flex; flex-direction:column; gap:0.35rem; }
+
+.day-row {
+  display:flex; align-items:center; gap:0.7rem;
+  padding:0.45rem 0.7rem;
+  background:var(--bg2); border:1px solid rgba(220,100,180,0.07); border-radius:5px;
+}
+
+.day-row.today { border-color:rgba(220,100,180,0.3); }
+.day-name { font-size:0.58rem; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.1em; width:26px; }
+.day-row.today .day-name { color:var(--pink); }
+.day-bar-bg { flex:1; height:4px; background:rgba(220,100,180,0.1); border-radius:2px; overflow:hidden; }
+.day-bar-fill { height:100%; background:var(--pink); border-radius:2px; transition:width 0.4s ease; }
+.day-km { font-size:0.65rem; color:var(--pink-light); width:36px; text-align:right; }
+
+.motive-card {
+  background:var(--bg2); border:1px solid rgba(220,100,180,0.15);
+  border-radius:8px; padding:1rem; text-align:center;
+}
+
+.motive-text { font-family:'Cormorant Garamond', serif; font-size:1rem; font-style:italic; color:var(--pink-light); line-height:1.5; }
+.motive-author { font-size:0.6rem; color:var(--text-dim); letter-spacing:0.1em; margin-top:0.4rem; }
+
+/* ===== WAGA ===== */
+.weight-page { padding:1rem; gap:0.8rem; display:flex; flex-direction:column; }
+
+.weight-header {
+  font-family:'Cormorant Garamond', serif;
+  font-size:1.4rem; font-weight:700; color:var(--white); text-align:center;
+}
+
+.weight-header span { color:var(--pink); }
+
+.weight-input-card {
+  background:var(--bg2); border:1px solid rgba(220,100,180,0.2);
+  border-radius:8px; padding:1.2rem 1rem; text-align:center;
+}
+
+.weight-input-label { font-size:0.6rem; color:var(--text-dim); letter-spacing:0.15em; text-transform:uppercase; margin-bottom:0.8rem; }
+
+.weight-input-row { display:flex; align-items:center; justify-content:center; gap:0.5rem; }
+
+.weight-input {
+  background:var(--bg); border:1px solid rgba(220,100,180,0.3); border-radius:4px;
+  color:var(--white); font-family:'Cormorant Garamond', serif;
+  font-size:2rem; font-weight:700; text-align:center;
+  padding:0.3rem 0.5rem; width:120px; outline:none;
+  -moz-appearance:textfield;
+}
+
+.weight-input::-webkit-inner-spin-button,
+.weight-input::-webkit-outer-spin-button { -webkit-appearance:none; }
+
+.weight-unit { font-family:'Cormorant Garamond', serif; font-size:1.2rem; color:var(--text-dim); }
+
+.btn-weight-save {
+  margin-top:0.8rem; padding:0.7rem 2rem;
+  background:var(--pink); color:#000; border:none; border-radius:4px;
+  font-family:'DM Mono', monospace; font-size:0.72rem;
+  letter-spacing:0.15em; text-transform:uppercase; cursor:pointer; font-weight:500;
+}
+
+.weight-chart-card {
+  background:var(--bg2); border:1px solid rgba(220,100,180,0.1);
+  border-radius:8px; padding:0.8rem;
+}
+
+.chart-title { font-size:0.6rem; color:var(--text-dim); letter-spacing:0.15em; text-transform:uppercase; margin-bottom:0.6rem; }
+
+#weightChart { width:100%; height:120px; display:block; }
+
+.weight-no-data { text-align:center; color:var(--text-dim); font-size:0.75rem; padding:1.5rem; font-style:italic; }
+
+.weight-list { display:flex; flex-direction:column; gap:0.35rem; }
+
+.weight-entry {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:0.5rem 0.7rem; background:var(--bg2);
+  border:1px solid rgba(220,100,180,0.07); border-radius:5px;
+}
+
+.weight-entry-date { font-size:0.6rem; color:var(--text-dim); }
+.weight-entry-val { font-family:'Cormorant Garamond', serif; font-size:1.1rem; font-weight:600; }
+.weight-entry-diff { font-size:0.65rem; margin-left:0.3rem; }
+.diff-down { color:var(--green); }
+.diff-up { color:#e05050; }
+.diff-same { color:var(--text-dim); }
+
+.toast {
+  position:fixed; bottom:2rem; left:50%;
+  transform:translateX(-50%) translateY(100px);
+  background:var(--pink); color:#000;
+  padding:0.6rem 1.5rem; border-radius:20px;
+  font-size:0.7rem; letter-spacing:0.1em;
+  font-weight:500; z-index:200;
+  transition:transform 0.3s ease; white-space:nowrap;
+}
+
+.toast.show { transform:translateX(-50%) translateY(0); }
+
+/* footer brand */
+.brand-footer {
+  text-align:center;
+  padding:0.5rem;
+  font-size:0.5rem;
+  color:rgba(106,64,96,0.3);
+  letter-spacing:0.15em;
+  text-transform:uppercase;
+  flex-shrink:0;
+  position:relative;
+  z-index:1;
+}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-logo">
+    <div class="splash-d">D</div>
+  </div>
+  <div class="splash-name">Daria <span>Fit</span></div>
+  <div class="splash-tagline">Twój osobisty tracker</div>
+  <div class="splash-dots">
+    <div class="splash-dot"></div>
+    <div class="splash-dot"></div>
+    <div class="splash-dot"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('track')">🏃 Trasa</div>
+    <div class="tab" onclick="showTab('week')">📊 Tydzień</div>
+    <div class="tab" onclick="showTab('weight')">⚖️ Waga</div>
+  </div>
+
+  <!-- TRASA -->
+  <div class="page active" id="page-track">
+    <div class="track-page">
+      <div class="greeting">
+        <div class="greeting-name">Cześć, Daria 💗</div>
+        <div class="greeting-msg" id="greetingMsg"></div>
+      </div>
+
+      <div class="ring-wrap">
+        <div style="position:relative;width:150px;height:150px;">
+          <svg width="150" height="150" viewBox="0 0 150 150">
+            <circle cx="75" cy="75" r="60" fill="none" stroke="rgba(220,100,180,0.12)" stroke-width="10"/>
+            <circle id="ringArc" cx="75" cy="75" r="60" fill="none"
+              stroke="url(#rg)" stroke-width="10" stroke-linecap="round"
+              stroke-dasharray="377" stroke-dashoffset="377"
+              transform="rotate(-90 75 75)"
+              style="transition:stroke-dashoffset 0.6s ease;"/>
+            <defs>
+              <linearGradient id="rg" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#dc64b4"/>
+                <stop offset="100%" stop-color="#f0a0d8"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="ring-center-text">
+            <div class="ring-km-big" id="weekKm">0.00</div>
+            <div class="ring-km-sub">km / 10</div>
+            <div class="ring-percent" id="weekPct">0%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-val" id="sDist">0.00</div><div class="stat-lbl">km teraz</div></div>
+        <div class="stat-card"><div class="stat-val" id="sTime">00:00</div><div class="stat-lbl">czas</div></div>
+        <div class="stat-card"><div class="stat-val" id="sSpeed">0.0</div><div class="stat-lbl">km/h</div></div>
+      </div>
+
+      <div class="gps-bar">
+        <div class="gps-dot" id="gpsDot"></div>
+        <span id="gpsText">Naciśnij START aby zacząć</span>
+      </div>
+
+      <div class="map-area" id="mapArea">
+        <canvas id="mapCanvas"></canvas>
+        <div class="map-empty" id="mapEmpty">
+          <div style="font-size:1.8rem">🗺️</div>
+          <div>Trasa pojawi się po starcie</div>
+        </div>
+      </div>
+
+      <button class="btn-main btn-start" id="trackBtn" onclick="toggleTracking()">START SPACERU</button>
+    </div>
+  </div>
+
+  <!-- TYDZIEŃ -->
+  <div class="page" id="page-week">
+    <div class="week-page">
+      <div class="week-hero">
+        <div class="week-hero-km" id="heroKm">0.00</div>
+        <div class="week-hero-label">km w tym tygodniu</div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" id="weekBar" style="width:0%"></div>
+        </div>
+        <div class="week-hero-remain" id="heroRemain">Zostało 10.00 km do celu 🎯</div>
+      </div>
+
+      <div class="goal-badge" id="goalBadge">
+        <div class="goal-emoji">🎉</div>
+        <div class="goal-title">Cel osiągnięty, Daria!</div>
+        <div class="goal-sub">10 km w tym tygodniu — jesteś niesamowita!</div>
+      </div>
+
+      <div class="days-list" id="daysList"></div>
+
+      <div class="motive-card">
+        <div class="motive-text" id="motiText"></div>
+        <div class="motive-author" id="motiAuthor"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WAGA -->
+  <div class="page" id="page-weight">
+    <div class="weight-page">
+      <div class="weight-header">Waga <span>Darii</span></div>
+
+      <div class="weight-input-card">
+        <div class="weight-input-label">Wpisz wagę tego tygodnia</div>
+        <div class="weight-input-row">
+          <input type="number" class="weight-input" id="weightInput" placeholder="65.0" step="0.1" min="30" max="200">
+          <div class="weight-unit">kg</div>
+        </div>
+        <button class="btn-weight-save" onclick="saveWeight()">Zapisz wagę</button>
+      </div>
+
+      <div class="weight-chart-card">
+        <div class="chart-title">Historia wagi</div>
+        <canvas id="weightChart"></canvas>
+        <div class="weight-no-data" id="weightNoData">Brak danych — dodaj pierwszą wagę 💗</div>
+      </div>
+
+      <div class="weight-list" id="weightList"></div>
+    </div>
+  </div>
+
+  <div class="brand-footer">Daria Fit · v1.0</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DAYS=['Nd','Pn','Wt','Śr','Cz','Pt','Sb'];
+const MONTHS=['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'];
+const GOAL=10;
+
+let tracking=false,watchId=null,sessionDist=0,sessionStart=null,timerInt=null,lastPos=null,route=[];
+
+const load=k=>{try{return JSON.parse(localStorage.getItem(k)||'[]')}catch{return[]}};
+const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+const sessions=()=>load('df_sessions');
+const weights=()=>load('df_weights');
+const dateKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const weekKey=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-(x.getDay()===0?6:x.getDay()-1));return dateKey(x);};
+const weekKm=()=>sessions().filter(s=>weekKey(new Date(s.date))===weekKey(new Date())).reduce((a,s)=>a+s.km,0);
+const rand=a=>a[Math.floor(Math.random()*a.length)];
+
+const MSGS={
+  morning:["Dzisiaj idealny dzień na spacer. Twoje nogi są gotowe! 🌅","Każdy krok to inwestycja w siebie. ✨","Poranek spacerowy — najlepszy start dnia! 🌸"],
+  afternoon:["Popołudniowy spacer — najlepsza przerwa od wszystkiego. 🌿","Ruch to energia — im więcej dajesz, tym więcej masz. 💪","Wyjdź na chwilę — powietrze czeka! 🍃"],
+  evening:["Wieczorny spacer wycisza umysł i ciało. 🌙","Jeszcze jeden krok przed snem? Twoje ciało podziękuje jutro. ⭐","Zachód słońca jest piękniejszy w ruchu. 🌅"],
+  close:["Prawie! Jeszcze trochę i cel tygodniowy zdobyty! 🎯","Tak blisko — nie zatrzymuj się teraz! 🔥","Kilka kroków dzieli Cię od 10 km. Dasz radę! 💗"],
+  done:["10 km osiągnięte! Jesteś niesamowita, Daria! 🏆","Cel tygodniowy zdobyty! Brawo! 🎉","Zrobiłaś to — 10 km w tym tygodniu! 💗"],
+  missing:["Dawno Cię nie widziałam! Tęsknię za Twoimi krokami. 👟","Może dzisiaj uda się wyjść choć na chwilę? 🌿","Mały spacer to też spacer. Zacznij od 10 minut. ❤️"]
+};
+
+const QUOTES=[
+  {t:"Ciało osiąga to, w co wierzy umysł.",a:"— Napoleon Hill"},
+  {t:"Nie musisz być szybka. Musisz tylko iść.",a:"— Daria Fit"},
+  {t:"Każdy kilometr to rozmowa z sobą.",a:"— Daria Fit"},
+  {t:"Zdrowie jest największym bogactwem.",a:"— Wergiliusz"},
+  {t:"Spacer to medytacja w ruchu.",a:"— Thich Nhat Hanh"},
+  {t:"Wszystkie wielkie myśli rodzą się podczas chodzenia.",a:"— Nietzsche"},
+  {t:"Twoje nogi są silniejsze niż myślisz.",a:"— Daria Fit"},
+  {t:"Ruch to lek. Dawkuj codziennie.",a:"— Hipokrates"},
+];
+
+function getGreeting(){
+  const wk=weekKm(),h=new Date().getHours(),rem=GOAL-wk;
+  if(wk>=GOAL)return rand(MSGS.done);
+  if(rem<=2)return rand(MSGS.close);
+  const s=sessions(),recent=[0,1,2].map(i=>{const d=new Date();d.setDate(d.getDate()-i);return dateKey(d);});
+  if(s.length>0&&!s.some(x=>recent.includes(x.date)))return rand(MSGS.missing);
+  if(h<12)return rand(MSGS.morning);
+  if(h<18)return rand(MSGS.afternoon);
+  return rand(MSGS.evening);
+}
+
+function toggleTracking(){tracking?stopTracking():startTracking();}
+
+function startTracking(){
+  if(!navigator.geolocation){setGps('err','GPS niedostępny');return;}
+  tracking=true;sessionDist=0;sessionStart=Date.now();lastPos=null;route=[];
+  document.getElementById('trackBtn').textContent='STOP SPACERU';
+  document.getElementById('trackBtn').className='btn-main btn-stop';
+  document.getElementById('mapEmpty').style.display='none';
+  setGps('','Szukam sygnału GPS...');
+  timerInt=setInterval(updateTimer,1000);
+  watchId=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:2000,timeout:15000});
+}
+
+function stopTracking(){
+  tracking=false;
+  if(watchId)navigator.geolocation.clearWatch(watchId);
+  clearInterval(timerInt);
+  document.getElementById('trackBtn').textContent='START SPACERU';
+  document.getElementById('trackBtn').className='btn-main btn-start';
+  setGps('','GPS zatrzymany');
+  if(sessionDist>=0.05){
+    const s=sessions();
+    s.push({date:dateKey(new Date()),km:Math.round(sessionDist*100)/100,dur:Math.floor((Date.now()-sessionStart)/1000),ts:Date.now()});
+    save('df_sessions',s);
+    showToast(`Zapisano ${sessionDist.toFixed(2)} km 💗`);
+    updateRing();
+  }
+  sessionDist=0;lastPos=null;route=[];
+  document.getElementById('sDist').textContent='0.00';
+  document.getElementById('sTime').textContent='00:00';
+  document.getElementById('sSpeed').textContent='0.0';
+  document.getElementById('mapEmpty').style.display='flex';
+  const c=document.getElementById('mapCanvas');
+  c.getContext('2d').clearRect(0,0,c.width,c.height);
+}
+
+function onPos(pos){
+  setGps('on',`GPS aktywny · ${Math.round(pos.coords.accuracy)}m`);
+  const{latitude:lat,longitude:lon}=pos.coords;
+  if(lastPos){const d=haversine(lastPos.lat,lastPos.lon,lat,lon);if(d>0.003&&d<0.5){sessionDist+=d;updateStats();}}
+  lastPos={lat,lon};route.push({lat,lon});drawMap();updateRing();
+}
+
+function onErr(){setGps('err','Błąd GPS — sprawdź uprawnienia');}
+
+function haversine(a,b,c,d){
+  const R=6371,dL=(c-a)*Math.PI/180,dl=(d-b)*Math.PI/180;
+  const x=Math.sin(dL/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dl/2)**2;
+  return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+}
+
+function updateTimer(){
+  if(!sessionStart)return;
+  const s=Math.floor((Date.now()-sessionStart)/1000),m=Math.floor(s/60),sec=s%60;
+  document.getElementById('sTime').textContent=`${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+}
+
+function updateStats(){
+  document.getElementById('sDist').textContent=sessionDist.toFixed(2);
+  if(sessionStart){const el=(Date.now()-sessionStart)/3600000;document.getElementById('sSpeed').textContent=(el>0?sessionDist/el:0).toFixed(1);}
+}
+
+function setGps(state,text){
+  document.getElementById('gpsDot').className='gps-dot'+(state?' '+state:'');
+  document.getElementById('gpsText').textContent=text;
+}
+
+function updateRing(){
+  const wk=weekKm()+(tracking?sessionDist:0),pct=Math.min(wk/GOAL,1);
+  document.getElementById('ringArc').style.strokeDashoffset=377-pct*377;
+  document.getElementById('weekKm').textContent=wk.toFixed(2);
+  document.getElementById('weekPct').textContent=Math.round(pct*100)+'%';
+}
+
+function drawMap(){
+  const canvas=document.getElementById('mapCanvas'),wrap=document.getElementById('mapArea');
+  canvas.width=wrap.offsetWidth;canvas.height=wrap.offsetHeight;
+  const ctx=canvas.getContext('2d');
+  if(route.length<2)return;
+  const lats=route.map(p=>p.lat),lons=route.map(p=>p.lon);
+  const minLat=Math.min(...lats),maxLat=Math.max(...lats),minLon=Math.min(...lons),maxLon=Math.max(...lons);
+  const pad=24,w=canvas.width-pad*2,h=canvas.height-pad*2;
+  const lr=maxLat-minLat||0.001,lo=maxLon-minLon||0.001;
+  const xy=p=>({x:pad+(p.lon-minLon)/lo*w,y:pad+(maxLat-p.lat)/lr*h});
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='rgba(220,100,180,0.04)';
+  for(let x=0;x<canvas.width;x+=18)for(let y=0;y<canvas.height;y+=18)ctx.fillRect(x,y,1,1);
+  ctx.beginPath();ctx.strokeStyle='#dc64b4';ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.lineCap='round';
+  route.forEach((p,i)=>{const{x,y}=xy(p);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});ctx.stroke();
+  const s=xy(route[0]);ctx.beginPath();ctx.arc(s.x,s.y,5,0,Math.PI*2);ctx.fillStyle='#64dc96';ctx.fill();
+  const c=xy(route[route.length-1]);
+  ctx.beginPath();ctx.arc(c.x,c.y,10,0,Math.PI*2);ctx.strokeStyle='rgba(220,100,180,0.3)';ctx.lineWidth=2;ctx.stroke();
+  ctx.beginPath();ctx.arc(c.x,c.y,5,0,Math.PI*2);ctx.fillStyle='#dc64b4';ctx.fill();
+}
+
+function updateWeekPage(){
+  const wk=weekKm(),pct=Math.min(wk/GOAL,1),rem=Math.max(0,GOAL-wk);
+  document.getElementById('heroKm').textContent=wk.toFixed(2);
+  document.getElementById('weekBar').style.width=(pct*100)+'%';
+  if(wk>=GOAL){
+    document.getElementById('heroRemain').textContent='🎉 Cel tygodniowy osiągnięty!';
+    document.getElementById('goalBadge').classList.add('visible');
+  }else{
+    document.getElementById('heroRemain').textContent=`Zostało ${rem.toFixed(2)} km do celu 🎯`;
+    document.getElementById('goalBadge').classList.remove('visible');
+  }
+  const s=sessions(),today=new Date(),dow=today.getDay()===0?6:today.getDay()-1;
+  const list=document.getElementById('daysList');list.innerHTML='';
+  for(let i=0;i<7;i++){
+    const d=new Date(today);d.setDate(d.getDate()-dow+i);
+    const dk=dateKey(d),km=s.filter(x=>x.date===dk).reduce((a,x)=>a+x.km,0);
+    const bar=Math.min(km/(GOAL/7)*100,100);
+    const row=document.createElement('div');
+    row.className='day-row'+(i===dow?' today':'');
+    row.innerHTML=`<div class="day-name">${DAYS[d.getDay()]}</div><div class="day-bar-bg"><div class="day-bar-fill" style="width:${bar}%"></div></div><div class="day-km">${km>0?km.toFixed(2):'—'}</div>`;
+    list.appendChild(row);
+  }
+  const q=rand(QUOTES);
+  document.getElementById('motiText').textContent=q.t;
+  document.getElementById('motiAuthor').textContent=q.a;
+}
+
+function saveWeight(){
+  const val=parseFloat(document.getElementById('weightInput').value);
+  if(isNaN(val)||val<30||val>200){showToast('Wpisz prawidłową wagę 💗');return;}
+  const ws=weights(),wk=weekKey(new Date());
+  const ei=ws.findIndex(w=>w.week===wk);
+  if(ei>=0){ws[ei].kg=val;ws[ei].ts=Date.now();}
+  else ws.push({week:wk,kg:val,ts:Date.now()});
+  ws.sort((a,b)=>a.week.localeCompare(b.week));
+  save('df_weights',ws);
+  document.getElementById('weightInput').value='';
+  showToast(`Waga ${val} kg zapisana 💗`);
+  renderWeights();
+}
+
+function renderWeights(){
+  const ws=weights();
+  const noData=document.getElementById('weightNoData');
+  const canvas=document.getElementById('weightChart');
+  const list=document.getElementById('weightList');
+  if(ws.length===0){noData.style.display='block';canvas.style.display='none';list.innerHTML='';return;}
+  noData.style.display='none';canvas.style.display='block';
+  const recent=ws.slice(-8);
+  const wrap=canvas.parentElement;
+  canvas.width=wrap.offsetWidth-32;canvas.height=120;
+  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);
+  const vals=recent.map(w=>w.kg),minV=Math.min(...vals)-1,maxV=Math.max(...vals)+1,rng=maxV-minV||1;
+  const pad={l:8,r:8,t:10,b:28},cw=canvas.width-pad.l-pad.r,ch=canvas.height-pad.t-pad.b;
+  const px=(i,v)=>({x:pad.l+(i/Math.max(recent.length-1,1))*cw,y:pad.t+(1-(v-minV)/rng)*ch});
+  ctx.strokeStyle='rgba(220,100,180,0.08)';ctx.lineWidth=1;
+  for(let i=0;i<=3;i++){const y=pad.t+(i/3)*ch;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+cw,y);ctx.stroke();}
+  if(recent.length>1){
+    const g=ctx.createLinearGradient(0,pad.t,0,pad.t+ch);
+    g.addColorStop(0,'rgba(220,100,180,0.2)');g.addColorStop(1,'rgba(220,100,180,0)');
+    ctx.beginPath();
+    recent.forEach((w,i)=>{const{x,y}=px(i,w.kg);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+    const l=px(recent.length-1,recent[recent.length-1].kg),f=px(0,recent[0].kg);
+    ctx.lineTo(l.x,pad.t+ch);ctx.lineTo(f.x,pad.t+ch);ctx.closePath();
+    ctx.fillStyle=g;ctx.fill();
+  }
+  ctx.beginPath();ctx.strokeStyle='#dc64b4';ctx.lineWidth=2;ctx.lineJoin='round';
+  recent.forEach((w,i)=>{const{x,y}=px(i,w.kg);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});ctx.stroke();
+  recent.forEach((w,i)=>{
+    const{x,y}=px(i,w.kg);
+    ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fillStyle='#dc64b4';ctx.fill();
+    const dt=new Date(w.week);
+    ctx.fillStyle='rgba(106,64,96,0.9)';ctx.font='8px sans-serif';ctx.textAlign='center';
+    ctx.fillText(`${dt.getDate()}.${dt.getMonth()+1}`,x,canvas.height-5);
+  });
+  list.innerHTML='';
+  [...ws].reverse().slice(0,10).forEach((w,i,arr)=>{
+    const prev=arr[i+1];let diffHtml='';
+    if(prev){const diff=w.kg-prev.kg;
+      if(Math.abs(diff)>0.05)diffHtml=`<span class="weight-entry-diff ${diff<0?'diff-down':'diff-up'}">${diff<0?'↓':'↑'}${Math.abs(diff).toFixed(1)}</span>`;
+      else diffHtml=`<span class="weight-entry-diff diff-same">→</span>`;
+    }
+    const dt=new Date(w.week);
+    const el=document.createElement('div');el.className='weight-entry';
+    el.innerHTML=`<div class="weight-entry-date">Od ${dt.getDate()} ${MONTHS[dt.getMonth()]}</div><div><span class="weight-entry-val" style="color:${w.kg===Math.min(...ws.map(x=>x.kg))?'var(--green)':'var(--pink-light)'}">${w.kg.toFixed(1)} kg</span>${diffHtml}</div>`;
+    list.appendChild(el);
+  });
+}
+
+function showTab(id){
+  ['track','week','weight'].forEach((t,i)=>{
+    document.querySelectorAll('.tab')[i].classList.toggle('active',t===id);
+    document.getElementById('page-'+t).classList.toggle('active',t===id);
+  });
+  if(id==='week')updateWeekPage();
+  if(id==='weight')renderWeights();
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;
+  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// INIT
+document.getElementById('greetingMsg').textContent=getGreeting();
+updateRing();
+
+// Hide splash after 2s
+setTimeout(()=>{
+  document.getElementById('splash').classList.add('hidden');
+  setTimeout(()=>document.getElementById('splash').remove(),600);
+},2000);
+</script>
+</body>
+</html>
